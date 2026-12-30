@@ -21,5 +21,14 @@
       overlays.default = final: prev: {
         claude-desktop = final.callPackage ./package.nix {};
       };
+
+      devShells.${system}.default = pkgs.mkShellNoCC {
+        packages = with pkgs; [
+          bash
+          curl
+          coreutils
+          shellcheck
+        ];
+      };
     };
 }
