@@ -49,17 +49,15 @@ jobs:
           gpg --dearmor < "$WORKDIR/key.asc" > "$WORKDIR/keyring.gpg"
 
           # 2. Fetch the signed release file and verify it against the pinned key.
-          # Prefer the inline-signed InRelease; the repo has also served only
-          # Release + detached Release.gpg (InRelease 404 since early Dec 2026),
-          # so fall back to that. Either way gpgv must accept the signature.
-          if curl -fsSL -o "$WORKDIR/InRelease" "$DISTS_URL/InRelease"; then
-            if ! gpgv --keyring "$WORKDIR/keyring.gpg" "$WORKDIR/InRelease"; then
-              echo "ERROR: InRelease signature verification failed" >&2
-              exit 1
-            fi
+          # Prefer the inline-signed InRelease. The repo has served it missing
+          # (404, early Dec 2026) and with a BAD signature while the detached
+          # Release.gpg verified fine (late Dec 2026), so in either case fall
+          # back to Release + Release.gpg. gpgv must accept one of the two.
+          if curl -fsSL -o "$WORKDIR/InRelease" "$DISTS_URL/InRelease" \
+             && gpgv --keyring "$WORKDIR/keyring.gpg" "$WORKDIR/InRelease"; then
             RELEASE="$WORKDIR/InRelease"
           else
-            echo "InRelease not available, using Release + Release.gpg"
+            echo "InRelease missing or not verifiable, using Release + Release.gpg"
             curl -fsSL -o "$WORKDIR/Release" "$DISTS_URL/Release"
             curl -fsSL -o "$WORKDIR/Release.gpg" "$DISTS_URL/Release.gpg"
             if ! gpgv --keyring "$WORKDIR/keyring.gpg" "$WORKDIR/Release.gpg" "$WORKDIR/Release"; then
